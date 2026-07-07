@@ -2,8 +2,7 @@ import { doc, getDoc, collection, getDocs } from "firebase/firestore";
 import { db } from "@/app/lib/firebase"; 
 import Image from 'next/image';
 import Link from 'next/link';
-
-// Naya component import kar rahe hain (Share & Comments ke liye)
+import ReactMarkdown from 'react-markdown'; // Fix: Capital 'R' and 'M'
 import BlogClient from "@/app/components/BlogClient";
 
 // ============================================================================
@@ -59,26 +58,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-// Ye function aapke Flutter ke text (Bold, Headings, Points) ko Website design mein convert karega
-function parseContent(text: string) {
-  if (!text) return "";
-  
-  if (/<[a-z][\s\S]*>/i.test(text)) {
-    return text;
-  }
-
-  let html = text
-    .replace(/^### (.*$)/gim, '<h3 class="text-xl font-bold text-gray-900 mt-6 mb-3">$1</h3>')
-    .replace(/^## (.*$)/gim, '<h2 class="text-2xl font-extrabold text-gray-900 mt-8 mb-4">$1</h2>')
-    .replace(/^# (.*$)/gim, '<h1 class="text-3xl font-black text-gray-900 mt-10 mb-5">$1</h1>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong class="font-extrabold text-gray-900">$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em class="italic text-gray-700">$1</em>')
-    .replace(/^\- (.*$)/gim, '<li class="ml-6 list-disc mb-2">$1</li>')
-    .replace(/^\* (.*$)/gim, '<li class="ml-6 list-disc mb-2">$1</li>');
-
-  return html;
-}
-
 export default async function BlogDetail({ params }: { params: Promise<{ id: string }> | any }) {
   const resolvedParams = await params;
   const blogId = resolvedParams?.id;
@@ -98,9 +77,6 @@ export default async function BlogDetail({ params }: { params: Promise<{ id: str
 
   // Photo link
   const photoLink = blog.imageUrl || blog.Imageurl || blog.imageurl || blog.image;
-
-  // Formatting apply karna
-  const formattedContent = parseContent(blog.content);
 
   return (
     <main className="w-full min-h-screen bg-white pt-4 pb-24 px-4 md:px-12">
@@ -145,11 +121,34 @@ export default async function BlogDetail({ params }: { params: Promise<{ id: str
         {/* Divider Line */}
         <hr className="border-gray-200 mb-8" />
 
-        {/* MAIN FORMATTED CONTENT */}
-        <div 
-          className="text-gray-700 text-[16px] md:text-[17px] leading-[1.8] whitespace-pre-wrap"
-          dangerouslySetInnerHTML={{ __html: formattedContent }}
-        />
+        {/* ======================================================== */}
+        {/* REACT MARKDOWN CONTENT (Ab Image perfect dikhegi!) */}
+        {/* ======================================================== */}
+        <div className="text-gray-700 text-[16px] md:text-[17px] leading-[1.8]">
+          <ReactMarkdown
+            components={{
+              h1: ({node, ...props}) => <h1 className="text-3xl font-black text-gray-900 mt-10 mb-5" {...props} />,
+              h2: ({node, ...props}) => <h2 className="text-2xl font-extrabold text-gray-900 mt-8 mb-4" {...props} />,
+              h3: ({node, ...props}) => <h3 className="text-xl font-bold text-gray-900 mt-6 mb-3" {...props} />,
+              p: ({node, ...props}) => <p className="mb-4 whitespace-pre-wrap" {...props} />,
+              strong: ({node, ...props}) => <strong className="font-extrabold text-gray-900" {...props} />,
+              em: ({node, ...props}) => <em className="italic text-gray-700" {...props} />,
+              li: ({node, ...props}) => <li className="ml-6 list-disc mb-2" {...props} />,
+              ul: ({node, ...props}) => <ul className="mb-4" {...props} />,
+              img: ({node, ...props}) => (
+                <img 
+                  className="w-full h-auto rounded-xl shadow-md my-6" 
+                  alt="Blog Detail Image"
+                  loading="lazy"
+                  {...props} 
+                />
+              ),
+              a: ({node, ...props}) => <a className="text-orange-500 font-bold hover:underline" target="_blank" rel="noopener noreferrer" {...props} />,
+            }}
+          >
+            {blog.content}
+          </ReactMarkdown>
+        </div>
 
         {/* Bottom Divider before Author Card */}
         <hr className="border-gray-200 mt-16 mb-8" />
